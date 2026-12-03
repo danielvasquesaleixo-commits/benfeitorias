@@ -85,7 +85,8 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .fotos div{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#ddd}
 .fotos img{width:100%;height:100%;object-fit:cover}
 .fotos div button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff}
-.fotos .legf{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:3px 4px;text-align:center;pointer-events:none}
+.fotos .estrela{position:absolute;left:4px;top:4px;background:#f59e0b;color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:1px 7px}
+.legf{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:3px 4px;text-align:center;pointer-events:none}
 .addfoto{display:flex;align-items:center;justify-content:center;flex-direction:column;border:2px dashed var(--linha);border-radius:8px;aspect-ratio:1;color:var(--sub);font-size:13px;background:#fff}
 .addfoto b{font-size:26px;font-weight:400}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:3000;display:none;align-items:flex-end;justify-content:center}
@@ -645,13 +646,16 @@ function diviCurral(it){const c=it.campo||{},p=[];const nd=c.divs??(it.div||[]).
   if(c.embarc)p.push(c.embarc>1?c.embarc+' embarcadouros':'embarcadouro');if(c.port)p.push(c.port+(c.port>1?' porteiras':' porteira'));
   return p.length?listaPt(p).replace(/^./,x=>x.toUpperCase())+'.':''}
 function fechaItem(){if(PROJ)lembraSug();document.querySelectorAll('#sheet img').forEach(i=>URL.revokeObjectURL(i.src));$('#sheet').classList.remove('on');$('#sheet').innerHTML='';ITEM=null;mapaPronto=false;mostra(VIEW)}
+// fotos que vão para o relatório: as escolhidas (até 4, ★) na ordem escolhida; sem escolha, todas
+function fotosLaudo(it){const r=(it.fotosRel||[]).filter(id=>it.fotos.includes(id));return r.length?r:it.fotos}
 async function fotosItem(){
   const el=$('#fotos');if(!el)return;let h='';
-  ITEM.leg=ITEM.leg||{};for(const id of ITEM.fotos){const b=await DB.getF(id);if(b)h+=`<div><img src="${URL.createObjectURL(b)}" data-leg="${id}"><button data-del="${id}">✕</button><span class="legf">${esc(ITEM.leg[id]||'toque p/ legenda')}</span></div>`}
-  el.innerHTML=h+`<label class="addfoto" for="fCam"><b>📷</b>Tirar foto</label><label class="addfoto" for="fFoto"><b>＋</b>Da galeria</label>`;
-  el.querySelectorAll('[data-leg]').forEach(im=>im.onclick=()=>{const id=im.dataset.leg;modal(`<h3>Legenda da foto</h3><div class="filtros" style="flex-wrap:wrap">${['Vista externa','Vista interna','Vista aérea','Vista da propriedade','Detalhe'].map(x=>`<button class="chip" data-l="${x}">${x}</button>`).join('')}</div><label class="f">Ou digite<input id="lTxt" value="${esc(ITEM.leg[id]||'')}"></label><div class="acoes"><button class="btn sec" id="lC">Cancelar</button><button class="btn" id="lOk">Salvar</button></div>`);
-    const ok=v=>{ITEM.leg[id]=v;salva();fechaModal();fotosItem()};$('#modal').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>ok(b.dataset.l));$('#lC').onclick=fechaModal;$('#lOk').onclick=()=>ok($('#lTxt').value.trim())});
-  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirma('Excluir esta foto?',async()=>{await DB.delF(b.dataset.del);ITEM.fotos=ITEM.fotos.filter(f=>f!==b.dataset.del);salva();fotosItem()}));
+  ITEM.leg=ITEM.leg||{};for(const id of ITEM.fotos){const b=await DB.getF(id);if(b)h+=`<div><img src="${URL.createObjectURL(b)}" data-leg="${id}"><button data-del="${id}">✕</button>${(ITEM.fotosRel||[]).includes(id)?`<span class="estrela">★ ${(ITEM.fotosRel||[]).indexOf(id)+1}</span>`:''}<span class="legf">${esc(ITEM.leg[id]||'toque p/ legenda')}</span></div>`}
+  const nr=(ITEM.fotosRel||[]).filter(id=>ITEM.fotos.includes(id)).length;
+  el.innerHTML=h+`<label class="addfoto" for="fCam"><b>📷</b>Tirar foto</label><label class="addfoto" for="fFoto"><b>＋</b>Da galeria</label>`+(ITEM.fotos.length>4||nr?`<p class="muted" style="grid-column:1/-1;margin:2px 0 0;font-size:12px">${nr?`★ ${nr} foto(s) escolhida(s) para o relatório (toque na foto para mudar).`:`${ITEM.fotos.length} fotos: o relatório leva todas. Para escolher até 4, toque na foto → “Usar no relatório”, ou mande o backup para o Claude escolher.`}</p>`:'');
+  el.querySelectorAll('[data-leg]').forEach(im=>im.onclick=()=>{const id=im.dataset.leg;modal(`<h3>Legenda da foto</h3><div class="filtros" style="flex-wrap:wrap">${['Vista externa','Vista interna','Vista aérea','Vista da propriedade','Detalhe'].map(x=>`<button class="chip" data-l="${x}">${x}</button>`).join('')}</div><label class="f">Ou digite<input id="lTxt" value="${esc(ITEM.leg[id]||'')}"></label><label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="lRel" ${(ITEM.fotosRel||[]).includes(id)?'checked':''}> Usar no relatório (até 4 fotos)</label><div class="acoes"><button class="btn sec" id="lC">Cancelar</button><button class="btn" id="lOk">Salvar</button></div>`);
+    const ok=v=>{ITEM.leg[id]=v;const r=(ITEM.fotosRel||[]).filter(x=>x!==id&&ITEM.fotos.includes(x));if($('#lRel').checked){if(r.length>=4){toast('Já há 4 fotos no relatório: desmarque uma antes');return}r.push(id)}ITEM.fotosRel=r;salva();fechaModal();fotosItem()};$('#modal').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>ok(b.dataset.l));$('#lC').onclick=fechaModal;$('#lOk').onclick=()=>ok($('#lTxt').value.trim())});
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirma('Excluir esta foto?',async()=>{await DB.delF(b.dataset.del);ITEM.fotos=ITEM.fotos.filter(f=>f!==b.dataset.del);if(ITEM.fotosRel)ITEM.fotosRel=ITEM.fotosRel.filter(f=>f!==b.dataset.del);salva();fotosItem()}));
 }
 async function reduzFoto(file,max=1600){
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Imagem não suportada'));i.src=URL.createObjectURL(file)});
@@ -826,7 +830,7 @@ async function geraRelatorio(){
   let fichas='';
   for(const it of its.filter(i=>!GRANDES.has(i.tipo))){
     const a=adotada(it),c=it.campo||{},l=it.tipo==='curral'?linCurral(it):null;let fts='';
-    for(const id of it.fotos){const b=await DB.getF(id);if(b)fts+=`<figure class="pf"><img src="${await du(b)}"><figcaption>${esc((it.leg||{})[id]||'')}</figcaption></figure>`}
+    for(const id of fotosLaudo(it)){const b=await DB.getF(id);if(b)fts+=`<figure class="pf"><img src="${await du(b)}"><figcaption>${esc((it.leg||{})[id]||'')}</figcaption></figure>`}
     const v=x=>x==null||x===''?'':esc(String(x));
     const area=a.v==null?'':a.lin?fmt(a.v)+' m':fmt(a.v)+'m²';
     let rows=`<tr><th>Tipologia:</th><td>${v(it.tipologia||tipologiaPadrao(it))}</td><th>Padrão:</th><td>${v(it.padrao)}</td><th>Conservação:</th><td>${v(it.conserv)}</td></tr>

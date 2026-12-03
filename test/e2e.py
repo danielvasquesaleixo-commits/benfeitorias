@@ -90,6 +90,22 @@ async def main():
     await pg.set_input_files('#fCam', img); await pg.wait_for_timeout(800)
     nf = await pg.evaluate('ITEM.fotos.length'); print('fotos após câmera:', nf); assert nf == 1
     assert await pg.locator('label[for=fCam]').count() == 1
+    # mais de 4 fotos: escolha de até 4 para o relatório (★), pela tela e pelo backup
+    imgs=[]
+    for k in range(5):
+      f=os.path.join(O,f'foto{k}.jpg'); Image.new('RGB',(64,48),(40*k,100,200-30*k)).save(f); imgs.append(f)
+    await pg.set_input_files('#fFoto', imgs); await pg.wait_for_timeout(1200)
+    assert await pg.evaluate('ITEM.fotos.length') == 6
+    assert 'o relatório leva todas' in await pg.inner_text('#fotos')
+    await pg.locator('[data-leg]').nth(1).click(); await pg.wait_for_timeout(200)
+    await pg.check('#lRel'); await pg.click('#lOk'); await pg.wait_for_timeout(400)
+    assert await pg.locator('.estrela').count() == 1 and '1 foto(s) escolhida' in await pg.inner_text('#fotos')
+    await pg.evaluate("ITEM.fotosRel=ITEM.fotos.slice(1,5);salva()")
+    await pg.click('#sFecha'); await pg.wait_for_timeout(200)
+    await pg.click('nav button[data-v=vExp]'); await pg.wait_for_timeout(200)
+    async with pg.expect_popup() as pp: await pg.click('[data-x=pdf]')
+    rp = await pp.value; await rp.wait_for_timeout(800)
+    nfig = await rp.locator('figure.pf').count(); print('fotos no relatório (6 no item, 4 escolhidas):', nfig); assert nfig == 4
     print('erros JS:', errs); assert not errs
     await b.close()
 asyncio.run(main())

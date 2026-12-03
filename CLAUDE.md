@@ -47,7 +47,7 @@ Comandos: `npm ci` → `npm run build` → `npm test` (precisa de `pip install p
  cob:{nome, c, kml, campo:{comp,larg,area}, tipo, alt},     // parte coberta do curral
  div:[{id, nome, g, c, kml, tipo}],                          // divisões/componentes do curral
  tipologia, idade, padrao, conserv, descr, divisao, acab:{estr,revest,piso,forro,cob,jan,port,inst,outros},
- obs, fotos:[idFoto], leg:{idFoto: legenda}, ok}
+ obs, fotos:[idFoto], leg:{idFoto: legenda}, fotosRel:[idFoto] (até 4, as do relatório), ok}
 ```
 Projeto: `{id, nome, processo, municipio, perito, crea, arquivo, criado, alterado, itens}`. **Ao mudar o modelo, mantenha compatível com backups .json antigos** (campos novos opcionais).
 
@@ -66,8 +66,9 @@ Decisão de 20/11/2026: o app **não** chama IA. Depois da vistoria, Daniel expo
 1. lê o JSON `{app:'benfeitorias-campo', versao:1, data, projeto:{...itens}, fotos:{idFoto: 'data:image/jpeg;base64,...'}}`;
 2. olha cada foto (decodificar o dataURL para arquivo temporário no scratchpad) e escreve a legenda em `projeto.itens[i].leg[idFoto]`, no padrão "Vista externa", "Vista interna", "Vista aérea", "Vista da sala", "Vista da cozinha", "Vista do quarto", "Vista do banheiro", "Vista da varanda" (usar o nome/tipo do item como contexto);
 3. se Daniel pedir, preenche também os **acabamentos** vazios (`itens[i].acab.{estr,revest,piso,forro,cob,jan,port,inst,outros}`) pelo que aparece nas fotos, preferindo os termos de `ACAB_OP`, e marca na conferência o que é inferido da foto (ex.: forro e instalações nem sempre aparecem);
-4. **não sobrescreve** legenda já preenchida; só completa as vazias; mantém todo o resto do JSON idêntico;
-5. devolve um novo .json (ex.: `<nome>_legendado.json`) para Daniel usar em **Restaurar backup**, e lista as legendas no chat para conferência.
+4. quando o item tiver **mais de 4 fotos**, escolhe as 4 melhores para o relatório em `itens[i].fotosRel` (ids, na ordem do relatório): **2 externas** (fachada com telhado; lateral/fundos em diagonal) e **2 internas** (cômodo principal mostrando piso/parede/teto; cozinha ou banheiro), preferindo nitidez e enquadramento; externas primeiro. Se o item já tiver `fotosRel` escolhido pelo Daniel, não muda. Sem `fotosRel`, o relatório leva todas as fotos;
+5. **não sobrescreve** legenda já preenchida; só completa as vazias; mantém todo o resto do JSON idêntico;
+6. devolve um novo .json (ex.: `<nome>_legendado.json`) para Daniel usar em **Restaurar backup**, e lista as legendas no chat para conferência.
 
 ## Convenções
 - Testar sempre com `npm test` (sem erros JS; medidas do KML de teste: galpão 20×12 = 240,00 m²; cerca 700,00 m; total das benfeitorias = soma das adotadas).
