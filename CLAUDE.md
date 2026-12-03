@@ -65,8 +65,9 @@ Reproduz a "Planilha das construções" dos laudos do Daniel: faixa verde "PLANI
 Decisão de 20/11/2026: o app **não** chama IA. Depois da vistoria, Daniel exporta o **Backup completo (.json)** e manda no chat do Claude Code. O Claude:
 1. lê o JSON `{app:'benfeitorias-campo', versao:1, data, projeto:{...itens}, fotos:{idFoto: 'data:image/jpeg;base64,...'}}`;
 2. olha cada foto (decodificar o dataURL para arquivo temporário no scratchpad) e escreve a legenda em `projeto.itens[i].leg[idFoto]`, no padrão "Vista externa", "Vista interna", "Vista aérea", "Vista da sala", "Vista da cozinha", "Vista do quarto", "Vista do banheiro", "Vista da varanda" (usar o nome/tipo do item como contexto);
-3. **não sobrescreve** legenda já preenchida; só completa as vazias; mantém todo o resto do JSON idêntico;
-4. devolve um novo .json (ex.: `<nome>_legendado.json`) para Daniel usar em **Restaurar backup**, e lista as legendas no chat para conferência.
+3. se Daniel pedir, preenche também os **acabamentos** vazios (`itens[i].acab.{estr,revest,piso,forro,cob,jan,port,inst,outros}`) pelo que aparece nas fotos, preferindo os termos de `ACAB_OP`, e marca na conferência o que é inferido da foto (ex.: forro e instalações nem sempre aparecem);
+4. **não sobrescreve** legenda já preenchida; só completa as vazias; mantém todo o resto do JSON idêntico;
+5. devolve um novo .json (ex.: `<nome>_legendado.json`) para Daniel usar em **Restaurar backup**, e lista as legendas no chat para conferência.
 
 ## Convenções
 - Testar sempre com `npm test` (sem erros JS; medidas do KML de teste: galpão 20×12 = 240,00 m²; cerca 700,00 m; total das benfeitorias = soma das adotadas).
